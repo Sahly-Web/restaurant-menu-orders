@@ -25,7 +25,21 @@ footer{text-align:center;color:var(--mut);padding:30px;font-size:13px}
 <div class="card" style="margin-top:16px"><h3>Kitchen board</h3><div id="kb"></div></div></div></div></main><footer>Built by Sahly Web. Fast, modern websites and web systems.</footer>
 <script>const K='rs_';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
-const store={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('sw_'+K+k))??d}catch(e){return d}},set:(k,v)=>localStorage.setItem('sw_'+K+k,JSON.stringify(v))};
+const APP='restaurant-menu-orders',API='https://script.google.com/macros/s/AKfycbwpT0Amo_Xc-Fg2Ik3J-rYIIhc0HmmiUy5IYveNik9T4Whx3B68ebyV0zc1dE0thWKNbQ/exec',SHEET='https://docs.google.com/spreadsheets/d/1QTAhBLme14ne3o9kYA89KjMN3TvGEsTZSXxhWiD3C2s/edit';
+const store=(()=>{
+const lk=k=>'sw_'+K+k,cache={},pushed={},dirty={},canon=v=>JSON.stringify(v,(a,x)=>x&&typeof x=='object'&&!Array.isArray(x)?Object.keys(x).sort().reduce((o,y)=>(o[y]=x[y],o),{}):x);
+let ready=false,timer=null,busy=false,state='load';
+const sx=document.createElement('a');sx.id='sx';sx.target='_blank';sx.rel='noopener';sx.href=SHEET;sx.style.cssText='font-size:12px;color:var(--mut);margin-right:12px;text-decoration:none;border:1px solid var(--bd);border-radius:99px;padding:3px 10px;white-space:nowrap';sx.title='Demo data is saved to a public Google Sheet. Please do not enter real personal data. Click to open the sheet.';
+const hd=document.querySelector('header');const tt=document.getElementById('tt');const wrap=document.createElement('div');wrap.style.cssText='display:flex;align-items:center';tt.parentNode.insertBefore(wrap,tt);wrap.appendChild(sx);wrap.appendChild(tt);
+function show(s){state=s;sx.textContent={load:'\u2601 Connecting to Google Sheets...',ok:'\u2601 Saved to Google Sheets \u2713',save:'\u2601 Saving to Google Sheets...',off:'\u2601 Offline: saved in this browser'}[s]}
+show('load');
+const rd=(k,d)=>{try{const v=localStorage.getItem(lk(k));return v==null?d:JSON.parse(v)}catch(e){return d}};
+async function api(body){const c=new AbortController(),t=setTimeout(()=>c.abort(),12000);try{const r=await fetch(body?API:API+'?app='+APP,body?{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(body),signal:c.signal}:{signal:c.signal});return await r.json()}finally{clearTimeout(t)}}
+async function flush(){if(busy||!ready)return;busy=true;try{for(const k of Object.keys(dirty)){const v=cache[k];delete dirty[k];if(v==null)continue;const c=canon(v);if(pushed[k]===c)continue;show('save');const r=await api({app:APP,key:k,data:v});if(!r.ok)throw new Error(r.error);pushed[k]=c}show('ok')}catch(e){show('off');console.warn('Sheets sync failed',e)}busy=false;if(Object.keys(dirty).length&&state!='off')timer=setTimeout(flush,700)}
+function q(){clearTimeout(timer);timer=setTimeout(flush,700)}
+(async()=>{try{const r=await api();if(!r.ok)throw new Error(r.error);let adopt=false;for(const k of Object.keys(r.data)){const rv=r.data[k];if(rv==null){if(cache[k]!=null)dirty[k]=1;continue}pushed[k]=canon(rv);if(canon(rv)!==canon(cache[k]??null)){if(!sessionStorage.getItem('swrl_'+APP)){localStorage.setItem(lk(k),JSON.stringify(rv));adopt=true}else{dirty[k]=1}}}
+if(adopt){sessionStorage.setItem('swrl_'+APP,'1');location.reload();return}ready=true;show('ok');if(Object.keys(dirty).length)flush()}catch(e){ready=false;show('off');console.warn('Sheets load failed',e)}})();
+return{get:(k,d)=>{const v=rd(k,d);if(cache[k]===undefined)cache[k]=v;return v},set:(k,v)=>{cache[k]=v;localStorage.setItem(lk(k),JSON.stringify(v));dirty[k]=1;if(ready)q()},retry:()=>{ready=true;flush()}}})();
 const uid=()=>Math.random().toString(36).slice(2,9),money=n=>'$'+Number(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function theme(t){document.documentElement.dataset.theme=t;localStorage.setItem('sw_theme',t)}

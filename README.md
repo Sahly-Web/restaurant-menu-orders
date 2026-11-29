@@ -10,7 +10,9 @@
 
 ## Features
 - Works fully in the browser, no backend or install needed
-- Data is saved in the browser (localStorage)
+- Data is saved to a Google Sheet (via a free Google Apps Script web app) and loads back on every visit
+- If the Sheets endpoint is unreachable, it falls back to browser storage (localStorage) automatically
+- Demo data is public: please do not enter real personal data
 - Responsive layout, day and night modes
 - Clean HTML, CSS and vanilla JavaScript in a single file
 
